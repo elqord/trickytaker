@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Trick Taking Game</title>
+    <style>
+        body { font-family: Arial; text-align: center; }
+        .card { display: inline-block; margin: 5px; padding: 10px; border: 1px solid #000; cursor: pointer; }
+        .disabled { color: #ccc; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+    <h1>Trick Taking Game</h1>
+    <div id="hand"></div>
+    <h3>Current Trick</h3>
+    <div id="trick"></div>
+    <h3>Tricks Won</h3>
+    <div id="scores"></div>
+    <div id="winner"></div>
+    <button onclick="resetGame()">Reset Game</button>
+
+    <script>
+        async function fetchState() {
+            const res = await fetch('/state');
+            const data = await res.json();
+            const handDiv = document.getElementById('hand');
+            handDiv.innerHTML = '';
+            data.hand.forEach(card => {
+                const cardDiv = document.createElement('div');
+                cardDiv.className = 'card';
+                cardDiv.textContent = card;
+                cardDiv.onclick = () => playCard(card);
+                if (data.game_over) cardDiv.classList.add('disabled');
+                handDiv.appendChild(cardDiv);
+            });
+            document.getElementById('trick').innerHTML = data.trick.join('<br>');
+            document.getElementById('scores').innerHTML = Object.entries(data.tricks_won).map(([k,v]) => `${k}: ${v}`).join('<br>');
+            document.getElementById('winner').innerHTML = data.game_over ? 'Winner(s): ' + data.winner.join(', ') : '';
+        }
+
+        async function playCard(card) {
+            await fetch('/play', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ card })
+            });
+            fetchState();
+        }
+
+        async function resetGame() {
+            await fetch('/reset');
+            fetchState();
+        }
+
+        fetchState();
+    </script>
+</body>
+</html>
